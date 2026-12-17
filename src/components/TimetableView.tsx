@@ -7,12 +7,22 @@ import {
   StudentEnrollment,
 } from '../types/scheduler';
 import { exportTimetableCSV, exportTimetableExcel } from '../utils/exportUtils';
+import { getSlotStyle } from './AlgorithmTraceView';
 
 interface TimetableViewProps {
   result: SchedulerResult;
   students: StudentEnrollment[];
   config: SchedulerConfig;
 }
+
+const DAY_HEADER_COLORS = [
+  'bg-sky-600 text-white',
+  'bg-blue-600 text-white',
+  'bg-emerald-600 text-white',
+  'bg-amber-500 text-white',
+  'bg-teal-600 text-white',
+  'bg-indigo-600 text-white',
+];
 
 export const TimetableView: React.FC<TimetableViewProps> = ({
   result,
@@ -81,24 +91,24 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-sky-200/70 pb-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             Examination Timetable & Student Schedules
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Conflict-free slot assignments produced by DSATUR across {result.totalSlotsUsed} slot(s).
+            Conflict-free slot assignments color-matched to DSATUR across {result.totalSlotsUsed} slot(s).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/80">
+          <div className="inline-flex items-center gap-1 p-1 bg-sky-100/80 rounded-lg border border-sky-200/80">
             <button
               type="button"
               onClick={() => setSubTab('master')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                 subTab === 'master'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-blue-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -107,9 +117,9 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
             <button
               type="button"
               onClick={() => setSubTab('student')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                 subTab === 'student'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-blue-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -120,7 +130,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
           <button
             type="button"
             onClick={() => exportTimetableCSV(result)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded-lg hover:bg-sky-100 transition-colors whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             CSV
@@ -128,7 +138,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
           <button
             type="button"
             onClick={() => exportTimetableExcel(result)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             Excel (.xlsx)
@@ -145,7 +155,6 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
 
       {subTab === 'master' ? (
         <div className="space-y-4">
-          {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative w-full sm:w-72">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -162,9 +171,9 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
               <button
                 type="button"
                 onClick={() => setLayoutMode('grid')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                   layoutMode === 'grid'
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-blue-700 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -173,9 +182,9 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
               <button
                 type="button"
                 onClick={() => setLayoutMode('table')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                   layoutMode === 'table'
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-blue-700 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -188,16 +197,15 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
               {Array.from({ length: totalDays }).map((_, dayIdx) => {
                 const dayNum = dayIdx + 1;
+                const dayHeaderClass = DAY_HEADER_COLORS[dayIdx % DAY_HEADER_COLORS.length];
                 return (
                   <div
                     key={dayNum}
                     className="bg-white border border-slate-200 rounded-xl overflow-hidden"
                   >
-                    <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                      <span className="text-sm font-semibold text-slate-900">
-                        Day {dayNum}
-                      </span>
-                      <span className="text-xs text-slate-500 font-mono tabular-nums">
+                    <div className={`px-4 py-2.5 flex items-center justify-between ${dayHeaderClass}`}>
+                      <span className="text-sm font-semibold">Day {dayNum}</span>
+                      <span className="text-xs font-mono opacity-90 tabular-nums">
                         {dayNum > config.examDays ? 'Extended' : 'Scheduled'}
                       </span>
                     </div>
@@ -208,13 +216,16 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                         const slotExams = filteredExams.filter(
                           (e) => e.slotIndex === slotIndex
                         );
+                        const slotColor = getSlotStyle(slotIndex);
                         return (
                           <div key={slotIndex} className="p-3.5 space-y-2">
-                            <div className="flex items-center justify-between text-xs text-slate-500">
-                              <span className="font-medium text-slate-700">
+                            <div className="flex items-center justify-between text-xs text-slate-600">
+                              <span className="font-semibold text-slate-800">
                                 {slotInfo.slotLabel.split('·')[1]?.trim()}
                               </span>
-                              <span className="font-mono tabular-nums">C{slotIndex}</span>
+                              <span className="font-mono tabular-nums text-slate-500">
+                                C{slotIndex}
+                              </span>
                             </div>
                             {slotExams.length === 0 ? (
                               <div className="text-xs text-slate-400 italic py-1">
@@ -225,17 +236,17 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                                 {slotExams.map((ex) => (
                                   <div
                                     key={ex.subject}
-                                    className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80"
+                                    className={`p-2.5 rounded-lg border ${slotColor.bg}`}
                                   >
                                     <div className="flex items-center justify-between">
-                                      <span className="font-mono text-xs font-semibold text-slate-900">
+                                      <span className="font-mono text-xs font-bold">
                                         {ex.subject}
                                       </span>
-                                      <span className="text-xs font-mono text-blue-700 tabular-nums">
+                                      <span className="text-xs font-mono font-semibold tabular-nums">
                                         {ex.roomName ?? 'No Room'}
                                       </span>
                                     </div>
-                                    <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+                                    <div className="mt-1 flex items-center justify-between text-xs opacity-85">
                                       <span className="tabular-nums">
                                         {ex.studentCount} students
                                       </span>
@@ -258,7 +269,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
           ) : (
             <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
+                <thead className="bg-sky-50/70 border-b border-slate-200 text-xs font-medium text-slate-600">
                   <tr>
                     <th className="px-4 py-2.5">Subject</th>
                     <th className="px-4 py-2.5">Schedule Slot</th>
@@ -270,8 +281,8 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredExams.map((ex) => (
-                    <tr key={ex.subject} className="hover:bg-slate-50/80">
-                      <td className="px-4 py-2.5 font-mono text-xs font-semibold text-slate-900">
+                    <tr key={ex.subject} className="hover:bg-sky-50/40">
+                      <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-800">
                         {ex.subject}
                       </td>
                       <td className="px-4 py-2.5 text-xs text-slate-700">
@@ -281,7 +292,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                       <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-slate-800">
                         {ex.studentCount}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs text-slate-800">
+                      <td className="px-4 py-2.5 font-mono text-xs font-semibold text-emerald-700">
                         {ex.roomName ?? 'UNASSIGNED'}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-slate-700">
@@ -300,14 +311,14 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
       ) : (
         /* STUDENT ANALYSIS TAB */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+          <div className="lg:col-span-4 bg-white border border-sky-200/80 rounded-xl p-4 space-y-3">
             <label className="block text-xs font-semibold text-slate-700">
               Select Student ID ({students.length} total)
             </label>
             <select
               value={activeStudentId}
               onChange={(e) => setSelectedStudentId(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-xs font-mono bg-sky-50/60 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {students.map((s) => (
                 <option key={s.studentId} value={s.studentId}>
@@ -326,12 +337,16 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                   onClick={() => setSelectedStudentId(s.studentId)}
                   className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors ${
                     s.studentId === activeStudentId
-                      ? 'bg-blue-50 text-blue-800 font-semibold'
-                      : 'hover:bg-slate-50 text-slate-700'
+                      ? 'bg-blue-600 text-white font-semibold'
+                      : 'hover:bg-sky-50 text-slate-700'
                   }`}
                 >
                   <span className="font-mono">{s.studentId}</span>
-                  <span className="text-slate-500 truncate max-w-[160px]">
+                  <span
+                    className={`truncate max-w-[160px] ${
+                      s.studentId === activeStudentId ? 'text-blue-100' : 'text-slate-500'
+                    }`}
+                  >
                     {s.subjects.join(', ')}
                   </span>
                 </button>
@@ -340,16 +355,16 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
           </div>
 
           <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-900">
+            <div className="px-4 py-3 bg-gradient-to-r from-blue-600 to-sky-500 text-white flex items-center justify-between">
+              <span className="text-sm font-semibold">
                 Personal Schedule · <span className="font-mono">{activeStudentId}</span>
               </span>
-              <span className="text-xs text-slate-600 tabular-nums">
+              <span className="text-xs font-mono opacity-90 tabular-nums">
                 {studentSchedule.length} exam(s)
               </span>
             </div>
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50/70 border-b border-slate-200 text-xs font-medium text-slate-500">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-500">
                 <tr>
                   <th className="px-4 py-2.5">Subject</th>
                   <th className="px-4 py-2.5">Time Slot</th>
@@ -359,8 +374,8 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {studentSchedule.map((item) => (
-                  <tr key={item.subject} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-slate-900">
+                  <tr key={item.subject} className="hover:bg-sky-50/40">
+                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-800">
                       {item.subject}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-slate-700">{item.slotLabel}</td>
@@ -375,11 +390,11 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                       {item.gapFromPrevious === null ? (
                         <span className="text-slate-400">First exam</span>
                       ) : item.gapFromPrevious < 0 ? (
-                        <span className="text-red-700 font-semibold">Clash!</span>
+                        <span className="text-rose-700 font-semibold">Clash!</span>
                       ) : item.gapFromPrevious === 0 ? (
-                        <span className="text-amber-700 font-medium">0 slots (Back-to-back)</span>
+                        <span className="text-amber-700 font-semibold">0 slots (Back-to-back)</span>
                       ) : (
-                        <span className="text-emerald-700 font-medium">
+                        <span className="text-emerald-700 font-semibold">
                           {item.gapFromPrevious} slot(s)
                         </span>
                       )}

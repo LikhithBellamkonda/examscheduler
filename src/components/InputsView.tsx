@@ -1,14 +1,18 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Building2,
+  CalendarClock,
   Check,
   Download,
   FileSpreadsheet,
+  GraduationCap,
   Pencil,
   Play,
   Plus,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -47,6 +51,25 @@ interface InputsViewProps {
 
 type InputTab = 'students' | 'rooms' | 'teachers' | 'config';
 
+const TEMPLATE_ACCENTS = [
+  { top: 'bg-sky-500', soft: 'bg-sky-50/70 border-sky-300', btn: 'text-sky-700 border-sky-200 hover:bg-sky-100' },
+  { top: 'bg-emerald-500', soft: 'bg-emerald-50/70 border-emerald-300', btn: 'text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
+  { top: 'bg-indigo-500', soft: 'bg-indigo-50/70 border-indigo-300', btn: 'text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
+  { top: 'bg-amber-500', soft: 'bg-amber-50/70 border-amber-300', btn: 'text-amber-700 border-amber-200 hover:bg-amber-100' },
+  { top: 'bg-teal-500', soft: 'bg-teal-50/70 border-teal-300', btn: 'text-teal-700 border-teal-200 hover:bg-teal-100' },
+];
+
+const BAR_COLORS = [
+  'bg-sky-500',
+  'bg-blue-600',
+  'bg-emerald-500',
+  'bg-teal-500',
+  'bg-amber-500',
+  'bg-indigo-500',
+  'bg-rose-500',
+  'bg-cyan-500',
+];
+
 function triggerDownloadText(content: string, filename: string) {
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -77,7 +100,6 @@ export const InputsView: React.FC<InputsViewProps> = ({
   const [showBulkEditor, setShowBulkEditor] = useState(false);
   const [bulkText, setBulkText] = useState('');
 
-  // Inline add states
   const [newStudentId, setNewStudentId] = useState('');
   const [newStudentSubjects, setNewStudentSubjects] = useState('');
 
@@ -91,7 +113,6 @@ export const InputsView: React.FC<InputsViewProps> = ({
   const [newTeacherDept, setNewTeacherDept] = useState('');
   const [newTeacherMax, setNewTeacherMax] = useState('3');
 
-  // Inline row edit states
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
   const [editStudentSubjects, setEditStudentSubjects] = useState('');
 
@@ -286,7 +307,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-sky-200/70 pb-5">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             Examination Input Data & Templates
@@ -299,7 +320,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
         <button
           type="button"
           onClick={onRunAndViewTrace}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 self-start lg:self-auto"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-600 to-sky-500 rounded-lg hover:from-blue-700 hover:to-sky-600 shadow-xs transition-all whitespace-nowrap shrink-0 self-start lg:self-auto"
         >
           <Play className="w-3.5 h-3.5" />
           Run & View Trace
@@ -313,60 +334,64 @@ export const InputsView: React.FC<InputsViewProps> = ({
             Ready-to-Run Templates ({DATASET_PRESETS.length})
           </h2>
           {activePresetId === 'custom' && (
-            <span className="text-xs text-blue-700 font-medium">
+            <span className="text-xs text-blue-700 font-semibold">
               Custom modified dataset active
             </span>
           )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {DATASET_PRESETS.map((preset) => {
+          {DATASET_PRESETS.map((preset, idx) => {
             const isSelected = activePresetId === preset.id;
+            const accent = TEMPLATE_ACCENTS[idx % TEMPLATE_ACCENTS.length];
             return (
               <div
                 key={preset.id}
-                className={`rounded-xl border p-3.5 flex flex-col justify-between transition-colors ${
+                className={`rounded-xl border overflow-hidden flex flex-col justify-between transition-all ${
                   isSelected
-                    ? 'bg-blue-50/70 border-blue-300'
+                    ? `${accent.soft} shadow-xs`
                     : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div>
-                  <div className="text-xs font-semibold text-slate-900">
-                    {preset.name}
+                <div className={`h-1.5 w-full ${accent.top}`} />
+                <div className="p-3.5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-900">
+                      {preset.name}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-600 leading-snug">
+                      {preset.summary}
+                    </div>
                   </div>
-                  <div className="mt-1 text-xs text-slate-500 leading-snug">
-                    {preset.summary}
+                  <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIssues([]);
+                        setShowBulkEditor(false);
+                        onLoadPreset(preset.id);
+                      }}
+                      className={`text-xs font-semibold transition-colors ${
+                        isSelected
+                          ? 'text-blue-700'
+                          : 'text-slate-700 hover:text-slate-900'
+                      }`}
+                    >
+                      {isSelected ? 'Active' : 'Load'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIssues([]);
+                        setShowBulkEditor(false);
+                        onLoadPreset(preset.id);
+                        onRunAndViewTrace();
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-white border rounded-md transition-colors ${accent.btn}`}
+                    >
+                      <Play className="w-3 h-3" />
+                      Run
+                    </button>
                   </div>
-                </div>
-                <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIssues([]);
-                      setShowBulkEditor(false);
-                      onLoadPreset(preset.id);
-                    }}
-                    className={`text-xs font-medium transition-colors ${
-                      isSelected
-                        ? 'text-blue-700'
-                        : 'text-slate-700 hover:text-slate-900'
-                    }`}
-                  >
-                    {isSelected ? 'Loaded' : 'Load'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIssues([]);
-                      setShowBulkEditor(false);
-                      onLoadPreset(preset.id);
-                      onRunAndViewTrace();
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-white border border-blue-200 rounded-md hover:bg-blue-50 transition-colors"
-                  >
-                    <Play className="w-3 h-3" />
-                    Run
-                  </button>
                 </div>
               </div>
             );
@@ -374,49 +399,72 @@ export const InputsView: React.FC<InputsViewProps> = ({
         </div>
       </div>
 
-      {/* Summary Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-white border border-slate-200 rounded-xl p-4">
-        <div>
-          <div className="text-xs text-slate-500">Enrolled Students</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
-            {students.length}
+      {/* Vibrant KPI Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="bg-white border border-sky-200/80 rounded-xl p-4 flex items-start justify-between">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Enrolled Students</div>
+            <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+              {students.length}
+            </div>
+            <div className="text-xs text-sky-700 font-medium tabular-nums">
+              {subjectCounts.length} unique subjects
+            </div>
           </div>
-          <div className="text-xs text-slate-500 tabular-nums">
-            {subjectCounts.length} unique subjects
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-slate-500">Examination Rooms</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
-            {rooms.length}
-          </div>
-          <div className="text-xs text-slate-500 tabular-nums">
-            {totalRoomCapacity} total seats
+          <div className="p-2 rounded-lg bg-sky-100 text-sky-600">
+            <GraduationCap className="w-4 h-4" />
           </div>
         </div>
-        <div>
-          <div className="text-xs text-slate-500">Invigilators</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
-            {teachers.length}
+
+        <div className="bg-white border border-emerald-200/80 rounded-xl p-4 flex items-start justify-between">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Examination Rooms</div>
+            <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+              {rooms.length}
+            </div>
+            <div className="text-xs text-emerald-700 font-medium tabular-nums">
+              {totalRoomCapacity} total seats
+            </div>
           </div>
-          <div className="text-xs text-slate-500 tabular-nums">
-            {totalMaxDuties} max duty slots
+          <div className="p-2 rounded-lg bg-emerald-100 text-emerald-600">
+            <Building2 className="w-4 h-4" />
           </div>
         </div>
-        <div>
-          <div className="text-xs text-slate-500">Configured Schedule Budget</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
-            {config.examDays * config.slotsPerDay} slots
+
+        <div className="bg-white border border-amber-200/80 rounded-xl p-4 flex items-start justify-between">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Invigilators</div>
+            <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+              {teachers.length}
+            </div>
+            <div className="text-xs text-amber-700 font-medium tabular-nums">
+              {totalMaxDuties} max duty slots
+            </div>
           </div>
-          <div className="text-xs text-slate-500 tabular-nums">
-            {config.examDays} days · {config.slotsPerDay} per day
+          <div className="p-2 rounded-lg bg-amber-100 text-amber-600">
+            <Users className="w-4 h-4" />
+          </div>
+        </div>
+
+        <div className="bg-white border border-indigo-200/80 rounded-xl p-4 flex items-start justify-between">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Schedule Budget</div>
+            <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+              {config.examDays * config.slotsPerDay} slots
+            </div>
+            <div className="text-xs text-indigo-700 font-medium tabular-nums">
+              {config.examDays} days · {config.slotsPerDay} per day
+            </div>
+          </div>
+          <div className="p-2 rounded-lg bg-indigo-100 text-indigo-600">
+            <CalendarClock className="w-4 h-4" />
           </div>
         </div>
       </div>
 
       {/* Segmented Input Category Switcher + CSV Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto">
+        <div className="inline-flex items-center gap-1 p-1 bg-sky-100/80 rounded-lg border border-sky-200/80 overflow-x-auto">
           {(
             [
               { id: 'students', label: `Students (${students.length})` },
@@ -432,9 +480,9 @@ export const InputsView: React.FC<InputsViewProps> = ({
                 setActiveTab(tab.id);
                 setShowBulkEditor(false);
               }}
-              className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === tab.id
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-blue-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -455,7 +503,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-sky-700 bg-sky-50 border border-sky-200 rounded-lg hover:bg-sky-100 transition-colors whitespace-nowrap shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
               Upload CSV
@@ -465,7 +513,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
               onClick={openBulkEditor}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 showBulkEditor
-                  ? 'bg-blue-50 border-blue-300 text-blue-700'
+                  ? 'bg-blue-600 border-blue-700 text-white'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -483,7 +531,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                   triggerDownloadText(teachersToCSV(teachers), 'current_teachers.csv');
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               Export CSV
@@ -499,7 +547,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                   triggerDownloadText(SAMPLE_TEACHERS_CSV, 'sample_teachers.csv');
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
             >
               Sample CSV
             </button>
@@ -534,9 +582,9 @@ export const InputsView: React.FC<InputsViewProps> = ({
 
       {/* Bulk CSV Editor */}
       {showBulkEditor && activeTab !== 'config' && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <div className="bg-white border border-blue-200 rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium text-slate-900">
+            <span className="text-sm font-semibold text-slate-900">
               Bulk Edit {activeTab} CSV
             </span>
             <span className="text-xs text-slate-500 font-mono">
@@ -564,7 +612,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
             <button
               type="button"
               onClick={() => handleCsvTextImport(bulkText, activeTab)}
-              className="px-4 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+              className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
             >
               Apply Changes
             </button>
@@ -578,7 +626,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
           <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
             <form
               onSubmit={handleAddStudent}
-              className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-3 border-b border-slate-200 bg-slate-50/70"
+              className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-3 border-b border-sky-100 bg-sky-50/50"
             >
               <input
                 type="text"
@@ -596,7 +644,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add / Merge
@@ -624,8 +672,8 @@ export const InputsView: React.FC<InputsViewProps> = ({
                     students.map((s) => {
                       const isEditing = editingStudentId === s.studentId;
                       return (
-                        <tr key={s.studentId} className="hover:bg-slate-50/80">
-                          <td className="px-4 py-2.5 font-mono text-xs font-medium text-slate-900">
+                        <tr key={s.studentId} className="hover:bg-sky-50/40">
+                          <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-800">
                             {s.studentId}
                           </td>
                           <td className="px-4 py-2.5 text-xs text-slate-700 font-mono">
@@ -707,23 +755,24 @@ export const InputsView: React.FC<InputsViewProps> = ({
             <p className="text-xs text-slate-500 mt-0.5 mb-3">
               Automatically parsed from student records for graph vertices.
             </p>
-            <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
-              {subjectCounts.map((item) => {
+            <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+              {subjectCounts.map((item, idx) => {
                 const maxC = subjectCounts[0]?.count || 1;
                 const pct = Math.round((item.count / maxC) * 100);
+                const barClass = BAR_COLORS[idx % BAR_COLORS.length];
                 return (
                   <div key={item.subject} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono font-medium text-slate-800">
+                      <span className="font-mono font-semibold text-slate-800">
                         {item.subject}
                       </span>
                       <span className="text-slate-600 tabular-nums">
                         {item.count} students
                       </span>
                     </div>
-                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-blue-600 rounded-full"
+                        className={`h-full ${barClass} rounded-full transition-all`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -740,14 +789,14 @@ export const InputsView: React.FC<InputsViewProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <form
             onSubmit={handleAddRoom}
-            className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 border-b border-slate-200 bg-slate-50/70"
+            className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 border-b border-emerald-100 bg-emerald-50/50"
           >
             <input
               type="text"
               value={newRoomName}
               onChange={(e) => setNewRoomName(e.target.value)}
               placeholder="Room Name (e.g. D104)"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <input
               type="number"
@@ -760,7 +809,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                 setNewRoomCapacity(String(b * sp));
               }}
               placeholder="Benches"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <input
               type="number"
@@ -773,7 +822,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                 setNewRoomCapacity(String(b * sp));
               }}
               placeholder="Seats / Bench"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <input
               type="number"
@@ -781,11 +830,11 @@ export const InputsView: React.FC<InputsViewProps> = ({
               value={newRoomCapacity}
               onChange={(e) => setNewRoomCapacity(e.target.value)}
               placeholder="Capacity"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <button
               type="submit"
-              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1 px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Room
@@ -806,8 +855,8 @@ export const InputsView: React.FC<InputsViewProps> = ({
               {rooms.map((r) => {
                 const isEditing = editingRoomName === r.name;
                 return (
-                  <tr key={r.name} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-slate-900">
+                  <tr key={r.name} className="hover:bg-emerald-50/40">
+                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-emerald-800">
                       {r.name}
                     </td>
                     <td className="px-4 py-2.5 text-right text-xs text-slate-700 tabular-nums">
@@ -822,7 +871,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                             const sp = parseInt(editRoomSeatsPerBench, 10) || 1;
                             setEditRoomCapacity(String(b * sp));
                           }}
-                          className="w-20 px-2 py-1 text-right text-xs bg-white border border-blue-300 rounded"
+                          className="w-20 px-2 py-1 text-right text-xs bg-white border border-emerald-300 rounded"
                         />
                       ) : (
                         r.benches
@@ -840,7 +889,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                             const sp = parseInt(e.target.value, 10) || 1;
                             setEditRoomCapacity(String(b * sp));
                           }}
-                          className="w-20 px-2 py-1 text-right text-xs bg-white border border-blue-300 rounded"
+                          className="w-20 px-2 py-1 text-right text-xs bg-white border border-emerald-300 rounded"
                         />
                       ) : (
                         r.seatsPerBench
@@ -853,7 +902,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                           min={1}
                           value={editRoomCapacity}
                           onChange={(e) => setEditRoomCapacity(e.target.value)}
-                          className="w-20 px-2 py-1 text-right text-xs bg-white border border-blue-300 rounded"
+                          className="w-20 px-2 py-1 text-right text-xs bg-white border border-emerald-300 rounded"
                         />
                       ) : (
                         `${r.capacity} seats`
@@ -920,28 +969,28 @@ export const InputsView: React.FC<InputsViewProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <form
             onSubmit={handleAddTeacher}
-            className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 border-b border-slate-200 bg-slate-50/70"
+            className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 border-b border-amber-100 bg-amber-50/50"
           >
             <input
               type="text"
               value={newTeacherId}
               onChange={(e) => setNewTeacherId(e.target.value)}
               placeholder="Teacher ID (T07)"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <input
               type="text"
               value={newTeacherName}
               onChange={(e) => setNewTeacherName(e.target.value)}
               placeholder="Full Name"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <input
               type="text"
               value={newTeacherDept}
               onChange={(e) => setNewTeacherDept(e.target.value)}
               placeholder="Department"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <input
               type="number"
@@ -949,11 +998,11 @@ export const InputsView: React.FC<InputsViewProps> = ({
               value={newTeacherMax}
               onChange={(e) => setNewTeacherMax(e.target.value)}
               placeholder="Max Duties"
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
             <button
               type="submit"
-              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1 px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1 px-3.5 py-1.5 text-xs font-semibold text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Teacher
@@ -974,8 +1023,8 @@ export const InputsView: React.FC<InputsViewProps> = ({
               {teachers.map((t) => {
                 const isEditing = editingTeacherId === t.teacherId;
                 return (
-                  <tr key={t.teacherId} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-slate-900">
+                  <tr key={t.teacherId} className="hover:bg-amber-50/40">
+                    <td className="px-4 py-2.5 font-mono text-xs font-semibold text-amber-800">
                       {t.teacherId}
                     </td>
                     <td className="px-4 py-2.5 text-xs font-medium text-slate-800">
@@ -984,7 +1033,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                           type="text"
                           value={editTeacherName}
                           onChange={(e) => setEditTeacherName(e.target.value)}
-                          className="w-full px-2 py-1 text-xs bg-white border border-blue-300 rounded"
+                          className="w-full px-2 py-1 text-xs bg-white border border-amber-300 rounded"
                         />
                       ) : (
                         t.name
@@ -996,7 +1045,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                           type="text"
                           value={editTeacherDept}
                           onChange={(e) => setEditTeacherDept(e.target.value)}
-                          className="w-full px-2 py-1 text-xs bg-white border border-blue-300 rounded"
+                          className="w-full px-2 py-1 text-xs bg-white border border-amber-300 rounded"
                         />
                       ) : (
                         t.department
@@ -1009,7 +1058,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                           min={1}
                           value={editTeacherMax}
                           onChange={(e) => setEditTeacherMax(e.target.value)}
-                          className="w-16 px-2 py-1 text-right text-xs bg-white border border-blue-300 rounded"
+                          className="w-16 px-2 py-1 text-right text-xs bg-white border border-amber-300 rounded"
                         />
                       ) : (
                         t.maxDuties
@@ -1075,7 +1124,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
 
       {/* TAB 4: SCHEDULE CONFIGURATION */}
       {activeTab === 'config' && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white border border-indigo-200/80 rounded-xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-4">
             <h2 className="text-base font-semibold text-slate-900">
               Examination Window & Slots
@@ -1083,7 +1132,9 @@ export const InputsView: React.FC<InputsViewProps> = ({
             <div>
               <div className="flex justify-between text-xs font-medium text-slate-700 mb-1.5">
                 <span>Examination Days</span>
-                <span className="font-mono tabular-nums">{config.examDays} days</span>
+                <span className="font-mono font-semibold text-blue-700 tabular-nums">
+                  {config.examDays} days
+                </span>
               </div>
               <input
                 type="range"
@@ -1100,7 +1151,9 @@ export const InputsView: React.FC<InputsViewProps> = ({
             <div>
               <div className="flex justify-between text-xs font-medium text-slate-700 mb-1.5">
                 <span>Slots per Day</span>
-                <span className="font-mono tabular-nums">{config.slotsPerDay} slots/day</span>
+                <span className="font-mono font-semibold text-blue-700 tabular-nums">
+                  {config.slotsPerDay} slots/day
+                </span>
               </div>
               <input
                 type="range"
@@ -1127,7 +1180,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                       next[idx] = e.target.value;
                       onUpdateConfig({ ...config, slotNames: next });
                     }}
-                    className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="px-3 py-1.5 text-xs bg-sky-50/50 border border-sky-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 ))}
               </div>
@@ -1138,7 +1191,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
             <h2 className="text-base font-semibold text-slate-900">
               Study Gap Constraint (DSATUR)
             </h2>
-            <label className="flex items-start gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer">
+            <label className="flex items-start gap-3 p-3 rounded-lg border border-sky-200 bg-sky-50/60 cursor-pointer">
               <input
                 type="checkbox"
                 checked={config.enforceStudyGap}
@@ -1151,7 +1204,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
                 <div className="text-xs font-medium text-slate-900">
                   Enforce minimum preparation gap between exams
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">
+                <div className="text-xs text-slate-600 mt-0.5">
                   Prevents students from writing back-to-back exams when slot budget permits.
                 </div>
               </div>
@@ -1160,7 +1213,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
             <div>
               <div className="flex justify-between text-xs font-medium text-slate-700 mb-1.5">
                 <span>Minimum Gap Between Same-Student Exams</span>
-                <span className="font-mono tabular-nums">
+                <span className="font-mono font-semibold text-blue-700 tabular-nums">
                   {config.minStudyGap} slot(s)
                 </span>
               </div>
@@ -1181,7 +1234,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
               <button
                 type="button"
                 onClick={onRunAndViewTrace}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-600 to-sky-500 rounded-lg hover:from-blue-700 hover:to-sky-600 transition-all"
               >
                 Inspect Algorithm Trace →
               </button>

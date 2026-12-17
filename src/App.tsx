@@ -117,14 +117,14 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-sky-50/70 via-slate-50 to-emerald-50/30 text-slate-900">
       {/* Three-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-sky-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
           <button
             type="button"
             onClick={() => setActiveSection('trace')}
-            className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-base font-bold tracking-tight text-blue-700 whitespace-nowrap shrink-0 cursor-pointer"
           >
             ExamScheduler
           </button>
@@ -137,10 +137,10 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveSection(item.id)}
-                  className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
+                  className={`py-1.5 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
                     isActive
-                      ? 'text-slate-900 border-blue-600'
-                      : 'text-slate-500 border-transparent hover:text-slate-900'
+                      ? 'text-blue-700 border-blue-600 font-semibold'
+                      : 'text-slate-600 border-transparent hover:text-blue-600'
                   }`}
                 >
                   {item.label}
@@ -153,7 +153,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleRunScheduler}
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+              className="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-600 to-sky-500 rounded-lg hover:from-blue-700 hover:to-sky-600 shadow-xs transition-all whitespace-nowrap shrink-0"
             >
               Run Scheduler
             </button>
@@ -171,8 +171,8 @@ export default function App() {
                 onClick={() => setActiveSection(item.id)}
                 className={`pb-0.5 whitespace-nowrap shrink-0 border-b-2 ${
                   isActive
-                    ? 'text-slate-900 border-blue-600'
-                    : 'text-slate-500 border-transparent'
+                    ? 'text-blue-700 border-blue-600 font-semibold'
+                    : 'text-slate-600 border-transparent'
                 }`}
               >
                 {item.label}

@@ -7,7 +7,7 @@ import {
   RotateCcw,
   SkipForward,
 } from 'lucide-react';
-import { ALGORITHM_META } from '../algorithms/schedulerEngine';
+import { ALGORITHM_META, formatSlotLabel } from '../algorithms/schedulerEngine';
 import { DATASET_PRESETS } from '../data/presets';
 import { AlgorithmId, SchedulerResult } from '../types/scheduler';
 
@@ -18,25 +18,39 @@ interface AlgorithmTraceViewProps {
   onOpenInputs: () => void;
 }
 
-const SLOT_COLORS = [
-  { fill: '#DBEAFE', stroke: '#2563EB', text: '#1E3A8A', label: 'C0' },
-  { fill: '#DCFCE7', stroke: '#16A34A', text: '#14532D', label: 'C1' },
-  { fill: '#FEF3C7', stroke: '#D97706', text: '#78350F', label: 'C2' },
-  { fill: '#FCE7F3', stroke: '#DB2777', text: '#831843', label: 'C3' },
-  { fill: '#E0E7FF', stroke: '#4F46E5', text: '#312E81', label: 'C4' },
-  { fill: '#CCFBF1', stroke: '#0D9488', text: '#134E4A', label: 'C5' },
-  { fill: '#FEE2E2', stroke: '#DC2626', text: '#7F1D1D', label: 'C6' },
-  { fill: '#F3E8FF', stroke: '#9333EA', text: '#581C87', label: 'C7' },
-  { fill: '#E0F2FE', stroke: '#0284C7', text: '#0C4A6E', label: 'C8' },
-  { fill: '#ECFCCB', stroke: '#65A30D', text: '#365314', label: 'C9' },
+export const SLOT_COLORS = [
+  { fill: '#DBEAFE', stroke: '#2563EB', text: '#1E3A8A', bg: 'bg-blue-50 border-blue-300 text-blue-900', dot: 'bg-blue-600' },
+  { fill: '#D1FAE5', stroke: '#059669', text: '#064E3B', bg: 'bg-emerald-50 border-emerald-300 text-emerald-900', dot: 'bg-emerald-600' },
+  { fill: '#FEF3C7', stroke: '#D97706', text: '#78350F', bg: 'bg-amber-50 border-amber-300 text-amber-900', dot: 'bg-amber-500' },
+  { fill: '#FFE4E6', stroke: '#E11D48', text: '#881337', bg: 'bg-rose-50 border-rose-300 text-rose-900', dot: 'bg-rose-500' },
+  { fill: '#E0F2FE', stroke: '#0284C7', text: '#0C4A6E', bg: 'bg-sky-50 border-sky-300 text-sky-900', dot: 'bg-sky-500' },
+  { fill: '#CCFBF1', stroke: '#0D9488', text: '#134E4A', bg: 'bg-teal-50 border-teal-300 text-teal-900', dot: 'bg-teal-600' },
+  { fill: '#E0E7FF', stroke: '#4F46E5', text: '#312E81', bg: 'bg-indigo-50 border-indigo-300 text-indigo-900', dot: 'bg-indigo-600' },
+  { fill: '#FFEDD5', stroke: '#EA580C', text: '#7C2D12', bg: 'bg-orange-50 border-orange-300 text-orange-900', dot: 'bg-orange-500' },
+  { fill: '#ECFCCB', stroke: '#65A30D', text: '#365314', bg: 'bg-lime-50 border-lime-300 text-lime-900', dot: 'bg-lime-600' },
+  { fill: '#CFFAFE', stroke: '#0891B2', text: '#164E63', bg: 'bg-cyan-50 border-cyan-300 text-cyan-900', dot: 'bg-cyan-600' },
 ];
 
-function getSlotStyle(colorIdx: number | undefined) {
+export function getSlotStyle(colorIdx: number | undefined) {
   if (colorIdx === undefined) {
-    return { fill: '#F8FAFC', stroke: '#94A3B8', text: '#334155', label: '—' };
+    return {
+      fill: '#FFFFFF',
+      stroke: '#94A3B8',
+      text: '#334155',
+      bg: 'bg-slate-50 border-slate-200 text-slate-700',
+      dot: 'bg-slate-400',
+    };
   }
   return SLOT_COLORS[colorIdx % SLOT_COLORS.length];
 }
+
+const ALGO_TAB_COLORS: Record<AlgorithmId, string> = {
+  graph: 'bg-sky-600 text-white shadow-xs',
+  dsatur: 'bg-blue-600 text-white shadow-xs',
+  rooms: 'bg-emerald-600 text-white shadow-xs',
+  invigilators: 'bg-amber-600 text-white shadow-xs',
+  seating: 'bg-teal-600 text-white shadow-xs',
+};
 
 export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
   result,
@@ -62,7 +76,6 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
 
   const safeStepIdx = Math.min(stepIndex, Math.max(0, traceLength - 1));
 
-  // Reset step when switching algorithm or dataset changes
   useEffect(() => {
     setIsPlaying(false);
     setStepIndex(0);
@@ -101,30 +114,48 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
 
   const activeLines = currentStepInfo?.activeLines ?? [];
 
+  const activePreset = DATASET_PRESETS.find((p) => p.id === activePresetId);
+  const currentConfig = activePreset?.config ?? {
+    examDays: 4,
+    slotsPerDay: 2,
+    minStudyGap: 1,
+    enforceStudyGap: true,
+    slotNames: ['Morning', 'Afternoon', 'Evening'],
+  };
+
+  const usedColorEntries = Object.entries(
+    currentDsaturStep?.nodeColors ?? {}
+  ).reduce<Array<{ color: number; label: string }>>((acc, [, c]) => {
+    if (!acc.some((x) => x.color === c)) {
+      acc.push({ color: c, label: formatSlotLabel(c, currentConfig).slotLabel });
+    }
+    return acc;
+  }, []).sort((a, b) => a.color - b.color);
+
   return (
     <div className="space-y-5">
       {/* Header & Algorithm Stage Tabs */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-sky-200/70 pb-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             Step-by-Step Algorithm Execution Trace
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Step through every phase of the scheduling pipeline with synchronized pseudocode and live state inspection.
+            Step through every phase of the scheduling pipeline with synchronized pseudocode and live visual state.
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200/80 overflow-x-auto max-w-full">
+        <div className="inline-flex items-center gap-1 p-1 bg-white rounded-xl border border-slate-200 overflow-x-auto max-w-full shadow-2xs">
           {(['graph', 'dsatur', 'rooms', 'invigilators', 'seating'] as AlgorithmId[]).map(
             (id, idx) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveAlgo(id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   activeAlgo === id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? ALGO_TAB_COLORS[id]
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 {idx + 1}. {ALGORITHM_META[id].shortName}
@@ -135,9 +166,9 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
       </div>
 
       {/* Quick Template & Input Switcher Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-sky-200/80 rounded-xl px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label htmlFor="trace-template-select" className="font-medium text-slate-600">
+          <label htmlFor="trace-template-select" className="font-semibold text-slate-700">
             Active Dataset Template:
           </label>
           <select
@@ -148,7 +179,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                 onSelectPreset(e.target.value);
               }
             }}
-            className="px-2.5 py-1 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-2.5 py-1.5 text-xs font-medium bg-sky-50/70 border border-sky-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             {DATASET_PRESETS.map((preset) => (
               <option key={preset.id} value={preset.id}>
@@ -164,7 +195,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
         <button
           type="button"
           onClick={onOpenInputs}
-          className="px-3 py-1 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap"
+          className="px-3.5 py-1.5 text-xs font-semibold text-blue-700 bg-sky-50 border border-sky-200 rounded-lg hover:bg-sky-100 transition-colors whitespace-nowrap"
         >
           Change User Inputs / Upload CSV
         </button>
@@ -208,7 +239,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                   setIsPlaying((p) => !p);
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-600 to-sky-500 rounded-lg hover:from-blue-700 hover:to-sky-600 shadow-xs transition-all"
             >
               {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               {isPlaying ? 'Pause' : safeStepIdx >= traceLength - 1 ? 'Replay' : 'Play'}
@@ -233,7 +264,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                 setStepIndex(Math.max(0, traceLength - 1));
               }}
               title="Jump to Final Result"
-              className="inline-flex items-center gap-1 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors"
             >
               <SkipForward className="w-3.5 h-3.5" />
               Final
@@ -254,7 +285,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                   onClick={() => setSpeedMs(sp.ms)}
                   className={`px-2 py-1 rounded text-xs font-mono transition-colors ${
                     speedMs === sp.ms
-                      ? 'bg-slate-900 text-white'
+                      ? 'bg-blue-600 text-white font-semibold'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -262,13 +293,12 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                 </button>
               ))}
             </div>
-            <div className="text-xs font-mono text-slate-700 tabular-nums">
+            <div className="text-xs font-mono font-semibold text-blue-700 tabular-nums">
               Step {safeStepIdx + 1} / {traceLength}
             </div>
           </div>
         </div>
 
-        {/* Scrubber */}
         <div className="flex items-center gap-3">
           <input
             type="range"
@@ -284,9 +314,8 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
           />
         </div>
 
-        {/* Current Step Title & Description */}
         {currentStepInfo && (
-          <div className="pt-1 border-t border-slate-100 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+          <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
             <div>
               <span className="text-sm font-semibold text-slate-900">
                 {currentStepInfo.title}
@@ -297,29 +326,41 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
         )}
       </div>
 
-      {/* Main Split Stage: Left Visual Canvas (60%) + Right Pseudocode & Inspector (40%) */}
+      {/* Main Split Stage */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* LEFT VISUAL STAGE */}
         <div className="lg:col-span-7 space-y-5">
           {/* STAGE 1: CONFLICT GRAPH VISUALIZATION */}
           {activeAlgo === 'graph' && currentGraphStep && (
-            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div className="bg-white border border-sky-200/80 rounded-xl p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <span className="text-sm font-semibold text-slate-900">
                   Live Conflict Graph Canvas
                 </span>
-                <div className="flex items-center gap-4 text-xs text-slate-600 font-mono tabular-nums">
-                  <span>Vertices |V|: {currentGraphStep.metrics.vertices}</span>
-                  <span>·</span>
-                  <span>Edges |E|: {currentGraphStep.metrics.edges}</span>
-                  <span>·</span>
-                  <span>Density: {(currentGraphStep.metrics.density * 100).toFixed(1)}%</span>
+                <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
+                  <span className="text-sky-700 font-semibold">
+                    Vertices |V|: {currentGraphStep.metrics.vertices}
+                  </span>
+                  <span className="text-slate-300">·</span>
+                  <span className="text-blue-700 font-semibold">
+                    Edges |E|: {currentGraphStep.metrics.edges}
+                  </span>
+                  <span className="text-slate-300">·</span>
+                  <span className="text-emerald-700 font-semibold">
+                    Density: {(currentGraphStep.metrics.density * 100).toFixed(1)}%
+                  </span>
                 </div>
               </div>
 
-              <div className="w-full overflow-hidden rounded-lg bg-slate-50/70 border border-slate-200/80">
+              <div className="w-full overflow-hidden rounded-lg bg-gradient-to-br from-sky-50/80 via-white to-indigo-50/50 border border-sky-200/70">
                 <svg viewBox="0 0 640 410" className="w-full h-auto block">
-                  {/* Edges */}
+                  <defs>
+                    <pattern id="gridDotsGraph" width="24" height="24" patternUnits="userSpaceOnUse">
+                      <circle cx="2" cy="2" r="1" fill="#BAE6FD" />
+                    </pattern>
+                  </defs>
+                  <rect width="640" height="410" fill="url(#gridDotsGraph)" />
+
                   {currentGraphStep.edgesSnapshot.map((edge) => {
                     const u = currentGraphStep.nodesSnapshot.find((n) => n.id === edge.source);
                     const v = currentGraphStep.nodesSnapshot.find((n) => n.id === edge.target);
@@ -338,8 +379,9 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           y1={u.y}
                           x2={v.x}
                           y2={v.y}
-                          stroke={isHighlighted ? '#2563EB' : '#CBD5E1'}
-                          strokeWidth={isHighlighted ? 2.8 : Math.min(3, 1 + edge.weight * 0.25)}
+                          stroke={isHighlighted ? '#0284C7' : '#94A3B8'}
+                          strokeOpacity={isHighlighted ? 1 : 0.45}
+                          strokeWidth={isHighlighted ? 3.2 : Math.min(3, 1.2 + edge.weight * 0.25)}
                         />
                         <rect
                           x={mx - 10}
@@ -347,8 +389,8 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           width={20}
                           height={18}
                           rx={4}
-                          fill={isHighlighted ? '#EFF6FF' : '#FFFFFF'}
-                          stroke={isHighlighted ? '#2563EB' : '#E2E8F0'}
+                          fill={isHighlighted ? '#0284C7' : '#FFFFFF'}
+                          stroke={isHighlighted ? '#0369A1' : '#CBD5E1'}
                           strokeWidth={1}
                         />
                         <text
@@ -358,7 +400,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           fontSize="10"
                           fontFamily="IBM Plex Mono, monospace"
                           fontWeight="600"
-                          fill={isHighlighted ? '#1D4ED8' : '#475569'}
+                          fill={isHighlighted ? '#FFFFFF' : '#334155'}
                         >
                           {edge.weight}
                         </text>
@@ -366,18 +408,29 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                     );
                   })}
 
-                  {/* Nodes */}
-                  {currentGraphStep.nodesSnapshot.map((node) => {
+                  {currentGraphStep.nodesSnapshot.map((node, nIdx) => {
                     const active = currentGraphStep.highlightedSubjects.includes(node.id);
+                    const nodeStyle = getSlotStyle(nIdx);
                     return (
                       <g key={node.id}>
+                        {active && (
+                          <circle
+                            cx={node.x}
+                            cy={node.y}
+                            r={33}
+                            fill="none"
+                            stroke="#0284C7"
+                            strokeWidth={2.5}
+                            strokeDasharray="4 3"
+                          />
+                        )}
                         <circle
                           cx={node.x}
                           cy={node.y}
                           r={26}
-                          fill={active ? '#DBEAFE' : '#FFFFFF'}
-                          stroke={active ? '#2563EB' : '#64748B'}
-                          strokeWidth={active ? 2.5 : 1.5}
+                          fill={active ? '#0284C7' : nodeStyle.fill}
+                          stroke={active ? '#0369A1' : nodeStyle.stroke}
+                          strokeWidth={active ? 2.5 : 1.8}
                         />
                         <text
                           x={node.x}
@@ -385,8 +438,8 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           textAnchor="middle"
                           fontSize="12"
                           fontFamily="IBM Plex Mono, monospace"
-                          fontWeight="600"
-                          fill="#0F172A"
+                          fontWeight="700"
+                          fill={active ? '#FFFFFF' : nodeStyle.text}
                         >
                           {node.id}
                         </text>
@@ -396,7 +449,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           textAnchor="middle"
                           fontSize="9"
                           fontFamily="DM Sans, sans-serif"
-                          fill="#475569"
+                          fill={active ? '#E0F2FE' : nodeStyle.text}
                         >
                           n={node.enrollment}
                         </text>
@@ -406,14 +459,13 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                 </svg>
               </div>
 
-              {/* Edge Weight Table */}
               <div>
                 <h3 className="text-xs font-semibold text-slate-700 mb-2">
                   Conflict Edges (Shared Students)
                 </h3>
                 <div className="max-h-44 overflow-y-auto border border-slate-200 rounded-lg">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <thead className="bg-sky-50/70 border-b border-slate-200 text-slate-600">
                       <tr>
                         <th className="px-3 py-2">Subject Pair</th>
                         <th className="px-3 py-2 text-right">Shared Students</th>
@@ -429,11 +481,11 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                         </tr>
                       ) : (
                         currentGraphStep.edgesSnapshot.map((e) => (
-                          <tr key={`${e.source}-${e.target}`}>
-                            <td className="px-3 py-1.5 font-mono font-medium text-slate-800">
+                          <tr key={`${e.source}-${e.target}`} className="hover:bg-sky-50/40">
+                            <td className="px-3 py-1.5 font-mono font-semibold text-sky-900">
                               {e.source} ↔ {e.target}
                             </td>
-                            <td className="px-3 py-1.5 text-right font-mono tabular-nums text-slate-700">
+                            <td className="px-3 py-1.5 text-right font-mono font-semibold tabular-nums text-blue-700">
                               {e.weight}
                             </td>
                             <td className="px-3 py-1.5 font-mono text-slate-500 truncate max-w-[200px]">
@@ -452,7 +504,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
 
           {/* STAGE 2: DSATUR GRAPH COLORING VISUALIZATION */}
           {activeAlgo === 'dsatur' && currentDsaturStep && (
-            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div className="bg-white border border-blue-200/80 rounded-xl p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <span className="text-sm font-semibold text-slate-900">
                   DSATUR Coloring Canvas
@@ -473,9 +525,15 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                 </div>
               </div>
 
-              <div className="w-full overflow-hidden rounded-lg bg-slate-50/70 border border-slate-200/80">
+              <div className="w-full overflow-hidden rounded-lg bg-gradient-to-br from-blue-50/70 via-white to-emerald-50/40 border border-blue-200/70">
                 <svg viewBox="0 0 640 410" className="w-full h-auto block">
-                  {/* Edges */}
+                  <defs>
+                    <pattern id="gridDotsDsatur" width="24" height="24" patternUnits="userSpaceOnUse">
+                      <circle cx="2" cy="2" r="1" fill="#BFDBFE" />
+                    </pattern>
+                  </defs>
+                  <rect width="640" height="410" fill="url(#gridDotsDsatur)" />
+
                   {result.conflictGraph.edges.map((edge) => {
                     const u = result.conflictGraph.nodes.find((n) => n.id === edge.source);
                     const v = result.conflictGraph.nodes.find((n) => n.id === edge.target);
@@ -490,14 +548,13 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                         y1={u.y}
                         x2={v.x}
                         y2={v.y}
-                        stroke={touchesSelected ? '#2563EB' : '#CBD5E1'}
-                        strokeWidth={touchesSelected ? 2.4 : 1.2}
-                        strokeDasharray={touchesSelected ? undefined : undefined}
+                        stroke={touchesSelected ? '#2563EB' : '#94A3B8'}
+                        strokeOpacity={touchesSelected ? 1 : 0.4}
+                        strokeWidth={touchesSelected ? 2.6 : 1.3}
                       />
                     );
                   })}
 
-                  {/* Nodes */}
                   {result.conflictGraph.nodes.map((node) => {
                     const colorVal = currentDsaturStep.nodeColors[node.id];
                     const style = getSlotStyle(colorVal);
@@ -509,11 +566,11 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           <circle
                             cx={node.x}
                             cy={node.y}
-                            r={34}
+                            r={35}
                             fill="none"
                             stroke="#2563EB"
-                            strokeWidth={2}
-                            strokeDasharray="4 3"
+                            strokeWidth={2.5}
+                            strokeDasharray="5 3"
                           />
                         )}
                         <circle
@@ -522,7 +579,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           r={27}
                           fill={style.fill}
                           stroke={isSelected ? '#1D4ED8' : style.stroke}
-                          strokeWidth={isSelected ? 2.8 : 1.8}
+                          strokeWidth={isSelected ? 3 : 2}
                         />
                         <text
                           x={node.x}
@@ -530,7 +587,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           textAnchor="middle"
                           fontSize="12"
                           fontFamily="IBM Plex Mono, monospace"
-                          fontWeight="600"
+                          fontWeight="700"
                           fill={style.text}
                         >
                           {node.id}
@@ -541,6 +598,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           textAnchor="middle"
                           fontSize="9.5"
                           fontFamily="IBM Plex Mono, monospace"
+                          fontWeight="600"
                           fill={style.text}
                         >
                           {colorVal !== undefined ? `C${colorVal}` : `sat:${sat}`}
@@ -551,6 +609,30 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                 </svg>
               </div>
 
+              {/* Assigned Slot Color Key */}
+              {usedColorEntries.length > 0 && (
+                <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                  <span className="font-semibold text-slate-600">Assigned Slot Key:</span>
+                  {usedColorEntries.map((entry) => {
+                    const style = getSlotStyle(entry.color);
+                    return (
+                      <span
+                        key={entry.color}
+                        className="inline-flex items-center gap-1.5 font-mono text-slate-700"
+                      >
+                        <span
+                          className="w-3 h-3 rounded-xs border"
+                          style={{ backgroundColor: style.fill, borderColor: style.stroke }}
+                        />
+                        <span>
+                          C{entry.color} = {entry.label}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
               {/* Candidate Priority Queue & Constraint Check */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -559,7 +641,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                   </h3>
                   <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-lg">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <thead className="bg-blue-50/70 border-b border-slate-200 text-slate-600">
                         <tr>
                           <th className="px-3 py-1.5">Subject</th>
                           <th className="px-3 py-1.5 text-right">Sat</th>
@@ -580,7 +662,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                             return (
                               <tr
                                 key={cand.id}
-                                className={isPicked ? 'bg-blue-50 font-semibold text-blue-900' : ''}
+                                className={isPicked ? 'bg-blue-100/80 font-semibold text-blue-950' : ''}
                               >
                                 <td className="px-3 py-1.5 font-mono">
                                   {isPicked ? '→ ' : ''}
@@ -608,32 +690,32 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                   <h3 className="text-xs font-semibold text-slate-700">
                     Slot Color Selection Decision
                   </h3>
-                  <div className="border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
+                  <div className="border border-blue-200/80 bg-blue-50/30 rounded-lg p-3 space-y-2 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Selected Vertex:</span>
+                      <span className="text-slate-600">Selected Vertex:</span>
                       <span className="font-mono font-semibold text-slate-900">
                         {currentDsaturStep.selectedNode ?? '—'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Forbidden (Neighbor Colors):</span>
-                      <span className="font-mono text-red-700">
+                      <span className="text-slate-600">Forbidden (Neighbor Colors):</span>
+                      <span className="font-mono font-semibold text-rose-700">
                         {currentDsaturStep.forbiddenColors.length > 0
                           ? currentDsaturStep.forbiddenColors.map((c) => `C${c}`).join(', ')
                           : 'None'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Gap-Blocked Colors:</span>
-                      <span className="font-mono text-amber-700">
+                      <span className="text-slate-600">Gap-Blocked Colors:</span>
+                      <span className="font-mono font-semibold text-amber-700">
                         {currentDsaturStep.gapBlockedColors.length > 0
                           ? currentDsaturStep.gapBlockedColors.map((c) => `C${c}`).join(', ')
                           : 'None'}
                       </span>
                     </div>
-                    <div className="flex justify-between border-t border-slate-100 pt-2">
-                      <span className="text-slate-700 font-medium">Chosen Slot Color:</span>
-                      <span className="font-mono font-semibold text-blue-700">
+                    <div className="flex justify-between border-t border-blue-200/60 pt-2">
+                      <span className="text-slate-700 font-semibold">Chosen Slot Color:</span>
+                      <span className="font-mono font-bold text-emerald-700">
                         {currentDsaturStep.assignedColor !== null
                           ? `C${currentDsaturStep.assignedColor} (${currentDsaturStep.assignedSlotLabel})`
                           : '—'}
@@ -647,12 +729,12 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
 
           {/* STAGE 3: ROOM ALLOCATION (FFD) VISUALIZATION */}
           {activeAlgo === 'rooms' && currentRoomStep && (
-            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div className="bg-white border border-emerald-200/80 rounded-xl p-4 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <span className="text-sm font-semibold text-slate-900">
                   First-Fit Decreasing Room Scan
                 </span>
-                <span className="text-xs font-mono text-slate-600">
+                <span className="text-xs font-mono font-semibold text-emerald-700">
                   {currentRoomStep.currentSubject
                     ? `Exam: ${currentRoomStep.currentSubject} (${currentRoomStep.currentStudentCount} students)`
                     : 'Sorted Queue Overview'}
@@ -666,7 +748,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                   </h3>
                   <div className="border border-slate-200 rounded-lg max-h-64 overflow-y-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <thead className="bg-emerald-50/70 border-b border-slate-200 text-slate-600">
                         <tr>
                           <th className="px-3 py-1.5">Subject</th>
                           <th className="px-3 py-1.5 text-right">Size</th>
@@ -679,7 +761,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           return (
                             <tr
                               key={item.subject}
-                              className={active ? 'bg-blue-50 font-semibold text-blue-900' : ''}
+                              className={active ? 'bg-emerald-100/80 font-semibold text-emerald-950' : ''}
                             >
                               <td className="px-3 py-1.5 font-mono">
                                 {active ? '→ ' : ''}
@@ -724,7 +806,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           key={rm.roomName}
                           className={`p-2.5 rounded-lg border text-xs ${
                             rm.selected
-                              ? 'border-blue-400 bg-blue-50/60'
+                              ? 'border-emerald-400 bg-emerald-50/70'
                               : 'border-slate-200 bg-slate-50/50'
                           }`}
                         >
@@ -733,13 +815,13 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                               {rm.roomName} (cap {rm.capacity})
                             </span>
                             <span
-                              className={`font-medium ${
+                              className={`font-semibold ${
                                 rm.selected
-                                  ? 'text-blue-700'
+                                  ? 'text-emerald-700'
                                   : rm.occupiedInSlot
                                     ? 'text-amber-700'
                                     : !rm.fitsCapacity && currentRoomStep.currentSubject
-                                      ? 'text-red-700'
+                                      ? 'text-rose-700'
                                       : 'text-slate-500'
                               }`}
                             >
@@ -749,7 +831,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           <div className="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all ${
-                                rm.selected ? 'bg-blue-600' : 'bg-slate-400'
+                                rm.selected ? 'bg-emerald-500' : 'bg-slate-400'
                               }`}
                               style={{ width: rm.selected ? `${pct}%` : '0%' }}
                             />
@@ -765,12 +847,12 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
 
           {/* STAGE 4: INVIGILATOR ALLOCATION VISUALIZATION */}
           {activeAlgo === 'invigilators' && currentInvigStep && (
-            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div className="bg-white border border-amber-200/80 rounded-xl p-4 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <span className="text-sm font-semibold text-slate-900">
                   Teacher Workload Balancing (Minimum Load Next)
                 </span>
-                <span className="text-xs font-mono text-slate-600">
+                <span className="text-xs font-mono font-semibold text-amber-700">
                   {currentInvigStep.currentSession
                     ? `${currentInvigStep.currentSession.subject} · ${currentInvigStep.currentSession.roomName}`
                     : 'All Sessions'}
@@ -792,7 +874,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                       key={tl.teacherId}
                       className={`p-3 rounded-lg border text-xs ${
                         tl.selected
-                          ? 'border-blue-400 bg-blue-50/60'
+                          ? 'border-amber-400 bg-amber-50/70'
                           : 'border-slate-200 bg-white'
                       }`}
                     >
@@ -808,11 +890,11 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                         </div>
                         <div className="flex items-center gap-3">
                           <span
-                            className={`font-medium ${
+                            className={`font-semibold ${
                               tl.selected
-                                ? 'text-blue-700'
+                                ? 'text-amber-700'
                                 : tl.busyInSlot
-                                  ? 'text-amber-700'
+                                  ? 'text-rose-700'
                                   : tl.duties >= tl.maxDuties
                                     ? 'text-slate-500'
                                     : 'text-emerald-700'
@@ -825,10 +907,10 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                           </span>
                         </div>
                       </div>
-                      <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all ${
-                            tl.selected ? 'bg-blue-600' : 'bg-slate-600'
+                            tl.selected ? 'bg-amber-500' : 'bg-sky-500'
                           }`}
                           style={{ width: `${pct}%` }}
                         />
@@ -842,13 +924,13 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
 
           {/* STAGE 5: SEATING ARRANGEMENT VISUALIZATION */}
           {activeAlgo === 'seating' && currentSeatingStep && (
-            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div className="bg-white border border-teal-200/80 rounded-xl p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <span className="text-sm font-semibold text-slate-900">
                   Room {currentSeatingStep.currentRoomName ?? '—'} ·{' '}
                   {currentSeatingStep.currentSubject ?? '—'}
                 </span>
-                <span className="text-xs font-mono text-slate-600 tabular-nums">
+                <span className="text-xs font-mono font-semibold text-teal-700 tabular-nums">
                   Placed: {currentSeatingStep.seatsPlacedInRoom.length} /{' '}
                   {currentSeatingStep.totalStudentsInExam} students (Cap{' '}
                   {currentSeatingStep.roomCapacity})
@@ -861,9 +943,9 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                   return (
                     <div
                       key={benchNum}
-                      className="flex items-center gap-3 p-2 rounded-lg bg-slate-50 border border-slate-200/80"
+                      className="flex items-center gap-3 p-2 rounded-lg bg-teal-50/40 border border-teal-200/60"
                     >
-                      <span className="w-16 text-xs font-mono text-slate-500 shrink-0 tabular-nums">
+                      <span className="w-16 text-xs font-mono font-semibold text-teal-800 shrink-0 tabular-nums">
                         Bench {benchNum}
                       </span>
                       <div
@@ -888,10 +970,10 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                               key={seatNum}
                               className={`px-2.5 py-2 rounded-md border text-center text-xs font-mono transition-colors ${
                                 isCurrent
-                                  ? 'bg-blue-600 border-blue-700 text-white font-semibold'
+                                  ? 'bg-blue-600 border-blue-700 text-white font-semibold shadow-xs'
                                   : assigned
-                                    ? 'bg-white border-slate-300 text-slate-900 font-medium'
-                                    : 'bg-slate-100/70 border-dashed border-slate-300 text-slate-400'
+                                    ? 'bg-sky-50 border-sky-300 text-sky-900 font-semibold'
+                                    : 'bg-white border-dashed border-slate-300 text-slate-400'
                               }`}
                             >
                               {assigned ? assigned.studentId : `S${seatNum} Empty`}
@@ -905,7 +987,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
               </div>
 
               {currentSeatingStep.overflowStudents.length > 0 && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
                   <span className="font-semibold">Overflow Students (Unseated): </span>
                   <span className="font-mono">
                     {currentSeatingStep.overflowStudents.join(', ')}
@@ -921,7 +1003,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
           <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
             <div>
               <h2 className="text-base font-semibold text-slate-900">{meta.name}</h2>
-              <div className="text-xs font-mono text-slate-500 mt-0.5">
+              <div className="text-xs font-mono font-medium text-blue-700 mt-0.5">
                 Complexity: {meta.complexity}
               </div>
               <p className="text-xs text-slate-600 mt-2 leading-relaxed">{meta.purpose}</p>
@@ -931,7 +1013,7 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
               <div className="text-xs font-semibold text-slate-700 mb-2">
                 Synchronized Pseudocode
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 overflow-x-auto py-2">
+              <div className="rounded-lg bg-slate-900 border border-slate-800 overflow-x-auto py-2.5">
                 {meta.pseudocode.map((line, i) => {
                   const lineNum = i + 1;
                   const isActive = activeLines.includes(lineNum);
@@ -940,11 +1022,15 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
                       key={lineNum}
                       className={`flex items-start px-3 py-1 text-xs font-mono leading-5 transition-colors ${
                         isActive
-                          ? 'bg-blue-100/90 text-blue-950 font-semibold'
-                          : 'text-slate-700'
+                          ? 'bg-sky-500/25 text-white font-semibold'
+                          : 'text-slate-300'
                       }`}
                     >
-                      <span className="w-7 shrink-0 text-slate-400 select-none tabular-nums">
+                      <span
+                        className={`w-7 shrink-0 select-none tabular-nums ${
+                          isActive ? 'text-sky-300 font-bold' : 'text-slate-500'
+                        }`}
+                      >
                         {isActive ? '→' : lineNum}
                       </span>
                       <span className="whitespace-pre">{line}</span>
@@ -955,33 +1041,33 @@ export const AlgorithmTraceView: React.FC<AlgorithmTraceViewProps> = ({
             </div>
           </div>
 
-          {/* Final Output Snapshot for Active Algorithm */}
+          {/* Final Output Snapshot */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
             <h3 className="text-xs font-semibold text-slate-800">
               Pipeline Output Summary
             </h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-slate-500">Total Slots Used</div>
-                <div className="text-base font-semibold text-slate-900 font-mono tabular-nums mt-0.5">
+              <div className="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200/80">
+                <div className="text-blue-800 font-medium">Total Slots Used</div>
+                <div className="text-base font-semibold text-blue-950 font-mono tabular-nums mt-0.5">
                   {result.totalSlotsUsed}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-slate-500">Conflict Graph Edges</div>
-                <div className="text-base font-semibold text-slate-900 font-mono tabular-nums mt-0.5">
+              <div className="p-2.5 rounded-lg bg-sky-50/70 border border-sky-200/80">
+                <div className="text-sky-800 font-medium">Conflict Graph Edges</div>
+                <div className="text-base font-semibold text-sky-950 font-mono tabular-nums mt-0.5">
                   {result.conflictGraph.edgeCount}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-slate-500">Avg Room Utilization</div>
-                <div className="text-base font-semibold text-slate-900 font-mono tabular-nums mt-0.5">
+              <div className="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200/80">
+                <div className="text-emerald-800 font-medium">Avg Room Utilization</div>
+                <div className="text-base font-semibold text-emerald-950 font-mono tabular-nums mt-0.5">
                   {result.quality.averageRoomUtilization.toFixed(1)}%
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                <div className="text-slate-500">Quality Score</div>
-                <div className="text-base font-semibold text-slate-900 font-mono tabular-nums mt-0.5">
+              <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/80">
+                <div className="text-amber-800 font-medium">Quality Score</div>
+                <div className="text-base font-semibold text-amber-950 font-mono tabular-nums mt-0.5">
                   {result.quality.overallScore} / 100
                 </div>
               </div>
