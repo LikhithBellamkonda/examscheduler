@@ -1,0 +1,6 @@
+{
+  "name": "Automated University Exam Scheduler",
+  "description": "Algorithm-driven university examination timetable, room allocation, invigilator distribution, and seating visualizer with step-by-step execution traces and pseudocode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
