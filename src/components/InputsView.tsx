@@ -57,6 +57,9 @@ const TEMPLATE_ACCENTS = [
   { top: 'bg-indigo-500', soft: 'bg-indigo-50/70 border-indigo-300', btn: 'text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
   { top: 'bg-amber-500', soft: 'bg-amber-50/70 border-amber-300', btn: 'text-amber-700 border-amber-200 hover:bg-amber-100' },
   { top: 'bg-teal-500', soft: 'bg-teal-50/70 border-teal-300', btn: 'text-teal-700 border-teal-200 hover:bg-teal-100' },
+  { top: 'bg-rose-500', soft: 'bg-rose-50/70 border-rose-300', btn: 'text-rose-700 border-rose-200 hover:bg-rose-100' },
+  { top: 'bg-blue-600', soft: 'bg-blue-50/70 border-blue-300', btn: 'text-blue-700 border-blue-200 hover:bg-blue-100' },
+  { top: 'bg-cyan-500', soft: 'bg-cyan-50/70 border-cyan-300', btn: 'text-cyan-700 border-cyan-200 hover:bg-cyan-100' },
 ];
 
 const BAR_COLORS = [
@@ -339,7 +342,7 @@ export const InputsView: React.FC<InputsViewProps> = ({
             </span>
           )}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {DATASET_PRESETS.map((preset, idx) => {
             const isSelected = activePresetId === preset.id;
             const accent = TEMPLATE_ACCENTS[idx % TEMPLATE_ACCENTS.length];
